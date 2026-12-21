@@ -29,3 +29,25 @@ jobs:
           name: TouchBarPET-macOS
           path: TouchBarPET-macOS.zip
           retention-days: 90
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: TouchBarPET-macOS
+      - name: Publish TouchBarPET 1.2 once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          if gh release view v1.2.0 >/dev/null 2>&1; then
+            echo "v1.2.0 already exists; leaving it unchanged."
+          else
+            gh release create v1.2.0 TouchBarPET-macOS.zip --target "$RELEASE_SHA" --title "TouchBarPET 1.2" --notes "Grounded Blob Kitty, swipe petting, rolling ball, saved needs and opt-in hardware mode. Ad-hoc signed macOS app; private Touch Bar APIs remain experimental."
+          fi

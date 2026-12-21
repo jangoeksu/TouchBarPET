@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 test -d dist/TouchBarPET.app || { echo "Run ./build.sh first"; exit 1; }
 
 # Installing no longer means taking over the Touch Bar or adding a login agent.
-# Add --login explicitly to launch the on-screen preview at login.
+# Add --login explicitly to launch the background menu-bar app at login.
 if [[ $# -gt 1 || ( $# -eq 1 && "${1:-}" != "--login" ) ]]; then
   echo "Usage: ./install.sh [--login]" >&2
   exit 2
@@ -45,7 +45,7 @@ if [[ "${1:-}" == "--login" ]]; then
 </dict></plist>
 PLISTEOF
   launchctl bootstrap "gui/$(id -u)" "$PLIST"
-  echo "Installed: preview-only at login. Normal macOS Touch Bar stays available."
+  echo "Installed: background menu-bar app at login. Normal macOS Touch Bar stays available."
 else
   echo "Installed without autostart. Run: open \"$HOME/Applications/TouchBarPET.app\""
   echo "Normal macOS Touch Bar is not changed."

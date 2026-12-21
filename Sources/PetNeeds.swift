@@ -5,6 +5,9 @@ struct PetNeeds {
     var hunger: Double
     var company: Double
 
+    static let hungerSecondsPerPoint: Double = 900
+    static let companySecondsPerPoint: Double = 600
+
     static let hungerKey = "petNeeds.hunger"
     static let companyKey = "petNeeds.company"
     static let updatedKey = "petNeeds.updatedAt"
@@ -26,8 +29,8 @@ struct PetNeeds {
         let saved = defaults.double(forKey: updatedKey)
         let elapsed = min(3600, max(0, now.timeIntervalSince1970 - saved))
         return PetNeeds(
-            hunger: clamp(defaults.double(forKey: hungerKey) - elapsed / 18),
-            company: clamp(defaults.double(forKey: companyKey) - elapsed / 22)
+            hunger: clamp(defaults.double(forKey: hungerKey) - elapsed / hungerSecondsPerPoint),
+            company: clamp(defaults.double(forKey: companyKey) - elapsed / companySecondsPerPoint)
         )
     }
 }

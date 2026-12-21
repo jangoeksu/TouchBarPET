@@ -1,55 +1,59 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TouchBarPET · Blob Kitty Preview</title><style>*{box-sizing:border-box}body{background:#0b0b0b;color:#f4f4f4;font:15px -apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif;text-align:center;max-width:1120px;margin:0 auto;padding:70px 24px;letter-spacing:.015em}canvas{width:min(100%,1000px);height:auto;border-radius:12px;border:1px solid #353535;box-shadow:0 24px 75px #0009;touch-action:none;filter:none}button{border:1px solid #777;border-radius:6px;background:#f4f4f4;color:#111;padding:13px 28px;cursor:pointer;font-weight:600}button:hover{background:#ccc}p{opacity:.65;line-height:1.7}h2{font-weight:500;font-size:30px;letter-spacing:.12em;margin:0 0 35px}#needs{padding:20px;letter-spacing:.09em;color:#dedede}</style><h2>TouchBarPET · Blob Kitty</h2><canvas id="scene" width="900" height="210"></canvas><div id="needs" style="display:flex;justify-content:center;gap:30px;margin:12px;font-weight:600"><span id="hunger">Hunger: 10/10</span><span id="company">Company: 10/10</span></div><p>Drag and release the pink ball to roll it. Click Kitty to pet her. Click the grass to give her a snack.</p><button id="pet">Pet Kitty</button><script>
-const c=document.querySelector('canvas'),g=c.getContext('2d'),S={x:350,ball:660,v:0,spin:0,drag:false,chase:false,lounge:false,loungeUntil:0,nextLounge:performance.now()+12000,food:null,dir:1,steps:0,blink:0,pet:0,walkTo:350,last:performance.now(),lastWander:0,hunger:10,company:10};const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));function oval(x,y,rx,ry,color){g.fillStyle=color;g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fill()}function line(color,w,pts){g.strokeStyle=color;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(...pts[0]);for(const p of pts.slice(1))g.lineTo(...p);g.stroke()}function draw(t){const dt=Math.min(.05,(t-S.last)/1000);S.last=t;S.hunger=Math.max(0,S.hunger-dt/18);S.company=Math.max(0,S.company-dt/22);document.getElementById('hunger').textContent='Hunger: '+Math.round(S.hunger)+'/10';document.getElementById('company').textContent='Company: '+Math.round(S.company)+'/10';const sky=g.createLinearGradient(0,0,0,170);sky.addColorStop(0,'#399df8');sky.addColorStop(1,'#96d7ff');g.fillStyle=sky;g.fillRect(0,0,900,210);for(let i=0;i<3;i++){let x=((i*340+t*.002)%1100)-80,y=30+(i%2)*20;oval(x,y,46,10,'#f4fbff88');oval(x+15,y-4,27,11,'#f4fbff88')}g.fillStyle='#a1cbb8';g.fillRect(0,199,900,11);
-if(!S.drag){S.ball+=S.v*dt;S.spin+=S.v*dt/11;S.v*=Math.exp(-1.45*dt);if(S.ball<18||S.ball>882){S.ball=clamp(S.ball,18,882);S.v*=-.55}if(Math.abs(S.v)<2)S.v=0}
-if(S.lounge&&t>S.loungeUntil){S.lounge=false;S.nextLounge=t+14000+Math.random()*10000}if(S.food!==null){S.lounge=false;S.walkTo=S.food}else if(S.chase){S.lounge=false;S.walkTo=S.ball}else if(!S.lounge&&t>S.nextLounge){S.lounge=true;S.loungeUntil=t+3000+Math.random()*3000;S.walkTo=S.x}else if(!S.lounge&&t-S.lastWander>6000){S.walkTo=100+Math.random()*700;S.lastWander=t}const d=S.walkTo-S.x;if(Math.abs(d)>6){S.dir=Math.sign(d);S.x+=clamp(d,-26*dt,26*dt);S.steps+=dt*12}else if(S.food!==null){S.food=null;S.hunger=Math.min(10,S.hunger+4)}else if(S.chase&&!S.drag){S.v+=S.dir*65;S.chase=false}S.x=clamp(S.x,30,870);
-if(S.food!==null){oval(S.food,193,7,4,'#e8a057');oval(S.food-4,191,3,3,'#f8ca8d')}
-oval(S.ball,193,12,12,'#e78db7');
-const walking=Math.abs(d)>6&&!S.lounge,step=walking?Math.sin(S.steps)*2:0,breath=Math.sin(t*.002)*.7;g.save();g.translate(S.x,190+breath);g.scale(S.dir*1.17,1.17);
-const cocoa='#cda786',cream='#fff7e8',pink='#ffabb8',blue='#2b94f9',deep='#12478d',ink='#62454c';
-oval(0,5,34,5,'#315b6630');
-if(S.lounge){
-  line(cocoa,8,[[23,-12],[39,-20],[34,-35]]);
-  oval(0,-18,37,25,cocoa);oval(0,-17,26,18,cream);
-  // Pointed ears even when she rolls belly-up.
-  g.fillStyle=cocoa;
-  g.beginPath();g.moveTo(-25,-34);g.lineTo(-22,-56);g.lineTo(-10,-39);g.closePath();g.fill();
-  g.beginPath();g.moveTo(25,-34);g.lineTo(22,-56);g.lineTo(10,-39);g.closePath();g.fill();
-  oval(-23,-39,5,5,pink);oval(23,-39,5,5,pink);
-  oval(-23,-37+Math.sin(t*.003)*1.5,10,9,cocoa);
-  oval(23,-37-Math.sin(t*.003)*1.5,10,9,cocoa);
-  oval(-15,-27,7,6,blue);oval(15,-27,7,6,blue);
-  oval(-17,-29,2.6,2.7,'white');oval(13,-29,2.6,2.7,'white');
-  oval(-9,-15,11,6,cream);oval(9,-15,11,6,cream);
-  g.fillStyle=pink;g.beginPath();g.moveTo(-4,-20);g.lineTo(4,-20);g.lineTo(0,-16);g.closePath();g.fill();
-  line(ink,1,[[-12,-19],[-26,-24]]);line(ink,1,[[12,-19],[26,-24]]);
-}else{
-  // Distinct cat silhouette: high triangular ears, tiny paws, fluffy tail.
-  line(cocoa,9,[[23,-17],[39,-19],[42,-32],[36,-42]]);
-  oval(-20,-2+step,10,7,cocoa);oval(20,-2-step,10,7,cocoa);
-  oval(0,-28,35,30,cocoa);
-  g.fillStyle=cocoa;
-  g.beginPath();g.moveTo(-26,-47);g.lineTo(-22,-72);g.lineTo(-14,-66);g.lineTo(-9,-45);g.closePath();g.fill();
-  g.beginPath();g.moveTo(26,-47);g.lineTo(22,-72);g.lineTo(14,-66);g.lineTo(9,-45);g.closePath();g.fill();
-  g.fillStyle=pink;
-  g.beginPath();g.moveTo(-24,-50);g.lineTo(-21,-64);g.lineTo(-15,-51);g.closePath();g.fill();
-  g.beginPath();g.moveTo(24,-50);g.lineTo(21,-64);g.lineTo(15,-51);g.closePath();g.fill();
-  // Small coat spots, no pale eye mask.
-  oval(-12,-11,14,8,cream);oval(23,-47,6,4,cream);
-  const blink=Math.sin(t*.0008)>.998||S.pet>0;
-  if(blink){oval(-12,-36,9,2,deep);oval(12,-36,9,2,deep)}
-  else{
-    oval(-12,-37,9,11,blue);oval(12,-37,9,11,blue);
-    oval(-12,-36,5,7,deep);oval(12,-36,5,7,deep);
-    oval(-15,-41,3,4,'white');oval(9,-41,3,4,'white');
-  }
-  oval(-8,-24,10,6,cream);oval(8,-24,10,6,cream);
-  g.fillStyle=pink;g.beginPath();g.moveTo(-5,-27);g.lineTo(5,-27);g.lineTo(0,-22);g.closePath();g.fill();
-  const sad=S.hunger<=3||S.company<=3;
-  if(sad){line(ink,1.6,[[-5,-18],[0,-21],[5,-18]])}
-  else{line(ink,1.6,[[-6,-19],[-3,-22],[0,-19],[3,-22],[6,-19]])}
-  line(ink,1,[[-16,-24],[-29,-27]]);line(ink,1,[[-16,-21],[-29,-20]]);line(ink,1,[[16,-24],[29,-27]]);line(ink,1,[[16,-21],[29,-20]]);
-  oval(-24,-25,6,3,'#ffc2cc');oval(24,-25,6,3,'#ffc2cc');
-}
-g.restore();if(S.pet>0){g.font='18px system-ui';g.fillText('+',S.x-7,90-S.pet*10);S.pet=Math.max(0,S.pet-dt*1.5)}requestAnimationFrame(draw)}
-requestAnimationFrame(draw);const pos=e=>(e.clientX-c.getBoundingClientRect().left)/c.getBoundingClientRect().width*900;let lastX=0,lastT=0;c.addEventListener('pointerdown',e=>{let x=pos(e);c.setPointerCapture(e.pointerId);if(Math.abs(x-S.ball)<23){S.drag=true;S.lounge=false;S.v=0;lastX=x;lastT=performance.now()}else if(Math.abs(x-S.x)<58){S.pet=1;S.company=Math.min(10,S.company+2);S.lounge=false;S.nextLounge=performance.now()+12000;S.lastWander=performance.now()}else{S.food=x;S.lounge=false;S.lastWander=performance.now()}});c.addEventListener('pointermove',e=>{if(!S.drag)return;let x=pos(e),t=performance.now();S.v=clamp((x-lastX)/Math.max(.016,(t-lastT)/1000),-155,155);S.ball=clamp(x,18,882);lastX=x;lastT=t});function release(){if(S.drag){S.drag=false;S.chase=true}}c.addEventListener('pointerup',release);c.addEventListener('pointercancel',release);document.querySelector('#pet').onclick=()=>{S.pet=1;S.company=Math.min(10,S.company+2);S.lounge=false;S.nextLounge=performance.now()+12000;S.lastWander=performance.now()};
-</script></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TouchBarPET — Interactive preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#101012;color:#f5f5f7;font:15px -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;display:grid;place-items:center;padding:24px}main{width:min(100%,1085px)}h1{font-size:clamp(28px,5vw,48px);font-weight:600;letter-spacing:-.05em;margin:0 0 8px}p{color:#aaaab1;line-height:1.55;margin:0 0 22px}.bezel{padding:9px;background:#050505;border:1px solid #343438;border-radius:12px;box-shadow:0 18px 45px #0008}canvas{display:block;width:100%;height:auto;border-radius:5px;touch-action:none;cursor:pointer}canvas:focus-visible{outline:2px solid #8cc9ff;outline-offset:3px}.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}button{background:#242428;color:#f7f7f8;border:1px solid #45454a;padding:10px 15px;border-radius:8px;font:inherit;cursor:pointer}button:focus-visible{outline:2px solid #8cc9ff}button:hover{background:#333337}.note{font-size:12px;margin:18px 0 0}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body><main><h1>TouchBarPET</h1><p>Pet Kitty, tap the sky to feed her, roll the ball or clean up after her.</p>
+<div class="bezel"><canvas id="scene" width="2160" height="60" tabindex="0" aria-label="Interactive Touch Bar pet, use the buttons below for keyboard access"></canvas></div>
+<div class="controls"><button id="pet">Pet Kitty</button><button id="feed">Feed</button><button id="roll">Roll ball</button><button id="clean">Clean up</button><button id="rest">Belly-up rest</button></div><p class="note">Browser simulation — actual Touch Bar proportions. Zoom in to inspect the cat; native macOS behavior requires a physical Touch Bar.</p><span id="needs" class="sr" aria-live="polite"></span></main>
+<script>
+'use strict';
+const c=document.querySelector('canvas'),g=c.getContext('2d'),W=1080,H=30;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const S={x:390,ball:800,v:0,spin:0,drag:false,chase:false,food:null,poop:[],dir:1,phase:0,walk:false,petUntil:0,eatUntil:0,restUntil:0,sleepUntil:0,nextRest:12,nextWander:3,target:null,activity:0,feeds:0,nextPoop:Infinity,hunger:10,company:10,last:performance.now(),t:0};
+try {const saved=JSON.parse(localStorage.getItem('touchbarpet-preview-v2'));if(saved){const dt=clamp((Date.now()-saved.at)/1000,0,3600);S.hunger=clamp(saved.hunger-dt/900,0,10);S.company=clamp(saved.company-dt/600,0,10)}} catch {}
+function save(){try{localStorage.setItem('touchbarpet-preview-v2',JSON.stringify({hunger:S.hunger,company:S.company,at:Date.now()}))}catch{}}
+function oval(x,y,rx,ry,col){g.fillStyle=col;g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fill()}
+function path(col,w,draw){g.beginPath();draw(g);g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.stroke()}
+function fill(col,draw){g.beginPath();draw(g);g.closePath();g.fillStyle=col;g.fill()}
+const fur='#cda786',cream='#fff7e8',pink='#ffabb8',eye='#2b94f9',deep='#12478d',ink='#62454c';
+function pet(){S.company=clamp(S.company+2,0,10);S.petUntil=S.t+1.3;S.restUntil=S.sleepUntil=0;S.target=null;S.chase=false;S.activity=S.t;S.nextRest=S.t+12;S.nextWander=S.t+3;save()}
+function feed(x){S.food=clamp(x,54,W-54);S.restUntil=S.sleepUntil=0;S.chase=false;S.target=null;S.activity=S.t}
+function roll(v){S.v=clamp(v,-W*.27,W*.27);S.chase=true;S.restUntil=S.sleepUntil=0;S.activity=S.t}
+function rest(){S.restUntil=S.t+5;S.target=null;S.chase=false;S.sleepUntil=0;S.activity=S.t;S.nextRest=S.t+19}
+function advance(dt,elapsed){S.t+=elapsed;S.hunger=clamp(S.hunger-elapsed/900,0,10);S.company=clamp(S.company-elapsed/600,0,10);
+if(!S.drag){S.ball+=S.v*dt;S.spin+=S.v*dt/6;S.v*=Math.exp(-1.45*dt);if(S.ball<22||S.ball>W-22){S.ball=clamp(S.ball,22,W-22);S.v*=-.55}if(Math.abs(S.v)<3)S.v=0}
+if(S.feeds&&S.t>=S.nextPoop){if(S.poop.length<3)S.poop.push(S.x);S.nextPoop=S.t+420}
+if(S.sleepUntil&&S.t>=S.sleepUntil){S.sleepUntil=0;S.activity=S.t;S.nextWander=S.t+2}
+if(S.restUntil&&S.t>=S.restUntil){S.restUntil=0;S.nextRest=S.t+14+Math.random()*10}
+let old=S.x,dest=null,rate=.025;
+if(S.food!==null){dest=S.food;rate=.04;if(Math.abs(dest-S.x)<W*.022){S.food=null;S.feeds++;S.hunger=clamp(S.hunger+4,0,10);S.eatUntil=S.t+1.4;S.activity=S.t;S.nextPoop=Math.min(S.nextPoop,S.t+60);save();dest=null}}
+else if(S.chase&&!S.drag){dest=S.ball;rate=.055;if(Math.abs(dest-S.x)<W*.02&&Math.abs(S.v)<W*.03){S.v=S.dir*W*.075;S.chase=false;dest=null}}
+else if(!S.drag&&!S.restUntil&&!S.sleepUntil&&S.t>S.petUntil&&S.t>S.eatUntil){if(S.t>=S.nextRest)rest();else if(S.t-S.activity>40){S.sleepUntil=S.t+30;S.target=null}else{if(S.target===null&&S.t>S.nextWander)S.target=W*(.06+Math.random()*.88);dest=S.target;if(dest!==null&&Math.abs(dest-S.x)<5){S.target=null;S.nextWander=S.t+2+Math.random()*4;dest=null}}}
+if(dest!==null){S.dir=dest>=S.x?1:-1;S.x+=clamp(dest-S.x,-W*rate*dt,W*rate*dt)}S.x=clamp(S.x,38,W-38);S.walk=Math.abs(S.x-old)>.001;if(S.walk)S.phase+=dt*11;}
+function cat(){g.save();g.translate(S.x,27.5);g.scale(.37*S.dir,.37);const t=S.t,bob=Math.sin(t*2)*.5,step=S.walk?Math.sin(S.phase)*2.5:0;
+oval(0,0,25,4,'#17394c33');path(fur,8,p=>{p.moveTo(24,-14);p.bezierCurveTo(45,-8,48,-30,37,-37+Math.sin(t*1.3)*3)});
+if(S.restUntil){oval(0,-24,31,21,fur);oval(0,-23,22,14,cream);for(let side of [-1,1]){fill(fur,p=>{p.moveTo(side*12,-36);p.quadraticCurveTo(side*21,-58,side*28,-35)});oval(side*21,-35,7,6,fur);oval(side*21,-35,4,3,pink);oval(side*13,-30,5,5,eye);oval(side*13-1,-31,2,2,'white');oval(side*18,-37+side*Math.sin(t*3)*2,7,6,fur)}fill(pink,p=>{p.moveTo(-4,-21);p.lineTo(4,-21);p.lineTo(0,-17)})}
+else{
+oval(-16+step,-5,9.5,5.5,fur);oval(16-step,-5,9.5,5.5,fur);oval(0,-32+bob,30,24,fur);
+for(let side of [-1,1]){fill(fur,p=>{p.moveTo(side*12,-46+bob);p.quadraticCurveTo(side*20,-78+bob,side*24,-69+bob);p.quadraticCurveTo(side*31,-67+bob,side*31,-44+bob)});fill(pink,p=>{p.moveTo(side*18,-49+bob);p.lineTo(side*23,-64+bob);p.lineTo(side*27,-49+bob)})}
+oval(-3,-15,13,7,cream);oval(20,-51,5,3.5,cream);
+const blink=S.sleepUntil||t<S.petUntil||Math.floor(t*4)%29===0;
+for(let side of [-1,1]){oval(side*11,-38+bob,8.5,blink?1.5:10.5,blink?deep:eye);if(!blink){oval(side*11,-38+bob,4.2,7,deep);oval(side*11-2,-42+bob,2.4,3,'white')}oval(side*7,-24+bob,7.5,4.5,cream);oval(side*22,-25+bob,3.4,2,pink);for(let off of [-3,0,3])path(ink,.7,p=>{p.moveTo(side*15,-24+off*.4);p.lineTo(side*28,-24+off)})}
+fill(pink,p=>{p.moveTo(-5,-27+bob);p.lineTo(5,-27+bob);p.lineTo(0,-21+bob)});
+if(t<S.eatUntil)oval(0,-17,4,2+Math.abs(Math.sin(t*9))*2,ink);else path(ink,1.3,p=>{p.moveTo(-6,-18);p.quadraticCurveTo(-3,-15,0,-20);p.quadraticCurveTo(3,-15,6,-18)})}
+g.restore()}
+function render(){g.setTransform(2,0,0,2,0,0);let sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#399df8');sky.addColorStop(1,'#96d7ff');g.fillStyle=sky;g.fillRect(0,0,W,H);for(let i=0;i<3;i++){let x=W*(.1+.32*i)+Math.sin(S.t*.15+i)*4;oval(x,8,6,1.5,'#fff7');oval(x+3,7,4,1.6,'#fff6')}g.fillStyle='#9ec7bd';g.fillRect(0,27.75,W,2.25);for(const x of S.poop){oval(x,25,4.5,2,'#795240');oval(x,23,2.5,1.5,'#795240')}if(S.food!==null){for(const x of [-4,0,4])oval(S.food+x,26,1.8,1.8,'#e8a057')}
+oval(S.ball,22.5,6,6,'#e78db0');path('#ba597e',.8,p=>{p.moveTo(S.ball-4*Math.cos(S.spin),22.5-4*Math.sin(S.spin));p.lineTo(S.ball+4*Math.cos(S.spin),22.5+4*Math.sin(S.spin))});cat();g.font='8px monospace';g.fillStyle='#294a66';g.fillText('HUNGER '+Math.round(S.hunger)+'/10  COMPANY '+Math.round(S.company)+'/10',8,9);g.font='10px monospace';g.fillText(new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hour12:false}),W-42,10);if(S.t<S.petUntil){g.fillStyle='#d85e93';g.font='9px sans-serif';g.fillText('+',S.x+13,11)}}
+let active=null,lastX=0,lastT=0,mode='',lastPet=0;const pos=e=>clamp((e.clientX-c.getBoundingClientRect().left)/c.getBoundingClientRect().width*W,0,W);
+c.addEventListener('pointerdown',e=>{if(active!==null)return;active=e.pointerId;c.setPointerCapture(active);let x=pos(e);let options=[...S.poop.map((p,i)=>({kind:'poop',i,score:Math.abs(p-x)/18})),{kind:'ball',score:Math.abs(S.ball-x)/16},{kind:'cat',score:Math.abs(S.x-x)/40}].filter(a=>a.score<=1).sort((a,b)=>a.score-b.score);let hit=options[0];mode=hit?.kind||'food';if(mode==='ball'){S.drag=true;S.v=0;S.chase=false;S.restUntil=S.sleepUntil=0;lastX=x;lastT=performance.now()}else if(mode==='cat'){pet();lastPet=S.t}else if(mode==='poop'){S.poop.splice(hit.i,1)}else feed(x)});
+c.addEventListener('pointermove',e=>{if(e.pointerId!==active)return;let x=pos(e),t=performance.now();if(mode==='ball'){S.v=clamp((x-lastX)/Math.max(.016,(t-lastT)/1000),-W*.27,W*.27);S.ball=clamp(x,22,W-22);S.spin+=(x-lastX)/6;lastX=x;lastT=t}else if(mode==='cat'&&Math.abs(x-S.x)<55&&S.t-lastPet>.65){pet();lastPet=S.t}});
+function release(e){if(e.pointerId!==active)return;if(mode==='ball'){S.drag=false;roll(e.type==='pointerup'&&performance.now()-lastT<150?S.v:0)}active=null;mode=''}
+c.addEventListener('pointerup',release);c.addEventListener('pointercancel',release);c.addEventListener('lostpointercapture',release);
+document.querySelector('#pet').onclick=pet;document.querySelector('#feed').onclick=()=>feed(S.x+(S.x<W/2?50:-50));document.querySelector('#roll').onclick=()=>roll(S.ball>W/2?-150:150);document.querySelector('#clean').onclick=()=>{S.poop.shift()};document.querySelector('#rest').onclick=rest;
+let lastSaved=0,lastNeeds='';function frame(now){let elapsed=clamp((now-S.last)/1000,0,3600);S.last=now;advance(Math.min(.1,elapsed),elapsed);render();if(S.t-lastSaved>5){save();lastSaved=S.t}let n='Hunger '+Math.round(S.hunger)+' of 10, company '+Math.round(S.company)+' of 10';if(n!==lastNeeds){document.querySelector('#needs').textContent=n;lastNeeds=n}requestAnimationFrame(frame)}requestAnimationFrame(frame);addEventListener('pagehide',save);
+</script></body></html>

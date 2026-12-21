@@ -23,6 +23,9 @@ final class PetState {
     var sleepUntil = Date.distantPast
     var direction: CGFloat = 1
     var tick: CGFloat = 0
+    var walking = false
+    var walkPhase: CGFloat = 0
+    var eatingUntil = Date.distantPast
 
     // Counters (persisted)
     var pets = UserDefaults.standard.integer(forKey: "pets")
@@ -74,6 +77,9 @@ final class PetState {
         lastTap.append(now)
         sleeping = false; lounging = false; recentActivity = now
         walkTarget = nil
+        chasingBall = false
+        nextLounge = now.addingTimeInterval(12)
+        nextWander = now.addingTimeInterval(3)
         company = min(10, company + 2)
         saveNeeds(force: true)
         pettingUntil = now.addingTimeInterval(1.3)
@@ -82,7 +88,7 @@ final class PetState {
         if hearts.count > 5 { hearts.removeFirst() }
     }
 
-    func addSnack(_ p: CGFloat) { snack = p; lounging = false; sleeping = false; recentActivity = Date() }
+    func addSnack(_ p: CGFloat) { snack = max(0.05, min(0.95, p)); lounging = false; sleeping = false; recentActivity = Date(); walkTarget = nil; chasingBall = false }
 
     func clean(_ index: Int) {
         guard poop.indices.contains(index) else { return }
@@ -102,7 +108,9 @@ final class PetState {
     }
 
     func moveBall(to p: CGFloat) {
-        ball = max(0.02, min(0.98, p))
+        let next = max(0.02, min(0.98, p))
+        ballSpin += (next - ball) * 160
+        ball = next
         sleeping = false
         recentActivity = Date()
     }
@@ -110,7 +118,7 @@ final class PetState {
     func finishBallDrag(velocity: CGFloat) {
         guard ballDragging else { return }
         ballDragging = false
-        ballVelocity = max(-0.20, min(0.20, velocity))
+        ballVelocity = max(-0.27, min(0.27, velocity))
         chasingBall = true
         sleeping = false
         recentActivity = Date()
@@ -121,14 +129,15 @@ final class PetState {
         let now = Date()
         let elapsed = CGFloat(max(0, now.timeIntervalSince(lastUpdate)))
         let dt = min(elapsed, 0.1)
-        hunger = max(0, hunger - min(elapsed, 60) / 18)
-        company = max(0, company - min(elapsed, 60) / 22)
+        let previousX = x
+        hunger = max(0, hunger - min(elapsed, 3600) / CGFloat(PetNeeds.hungerSecondsPerPoint))
+        company = max(0, company - min(elapsed, 3600) / CGFloat(PetNeeds.companySecondsPerPoint))
         lastUpdate = now
         saveNeeds()
         tick += dt * 1.6
 
-        if now.timeIntervalSince(lastPoop) > 1100 {
-            if poop.count < 3 { poop.append(CGFloat.random(in: 0.7...0.93)) }
+        if feeds > 0 && now.timeIntervalSince(lastPoop) > 420 {
+            if poop.count < 3 { poop.append(x) }
             lastPoop = now
         }
 
@@ -137,7 +146,7 @@ final class PetState {
         // Release momentum, friction and rebounds match the browser Blob Kitty.
         if !ballDragging {
             ball += ballVelocity * dt
-            ballSpin += ballVelocity * dt * 8
+            ballSpin += ballVelocity * dt * 160
             ballVelocity *= exp(-1.45 * dt)
             if ball < 0.02 || ball > 0.98 {
                 ball = max(0.02, min(0.98, ball))
@@ -160,6 +169,8 @@ final class PetState {
             x += max(-0.040 * dt, min(0.040 * dt, food - x))
             if abs(food - x) < 0.022 {
                 snack = nil; feeds += 1
+                eatingUntil = now.addingTimeInterval(1.4)
+                lastPoop = min(lastPoop, now.addingTimeInterval(-360))
                 hunger = min(10, hunger + 4)
                 saveNeeds(force: true)
                 defaults.set(feeds, forKey: "feeds")
@@ -175,9 +186,11 @@ final class PetState {
                     chasingBall = false
                 }
             }
+        } else if now < eatingUntil || now < pettingUntil || ballDragging {
+            walkTarget = nil
         } else if lounging {
             walkTarget = nil
-        } else if now >= nextLounge && !ballDragging {
+        } else if !sleeping && now >= nextLounge && !ballDragging {
             lounging = true
             loungeUntil = now.addingTimeInterval(Double.random(in: 3...6))
             walkTarget = nil
@@ -188,7 +201,7 @@ final class PetState {
         } else if !sleeping {
             if let target = walkTarget {
                 direction = target > x ? 1 : -1
-                x += direction * 0.025 * dt
+                x += max(-0.025 * dt, min(0.025 * dt, target - x))
                 if abs(target - x) < 0.004 {
                     walkTarget = nil
                     nextWander = now.addingTimeInterval(Double.random(in: 2...6))
@@ -197,7 +210,9 @@ final class PetState {
                 walkTarget = CGFloat.random(in: 0.12...0.88)
             }
         }
-        x = max(0.05, min(0.95, x))
+        x = max(0.035, min(0.965, x))
+        walking = abs(x - previousX) > 0.00001
+        if walking { walkPhase += dt * 11 }
 
         for view in views.allObjects { view.needsDisplay = true }
     }
@@ -213,6 +228,8 @@ final class PetCanvas: NSView {
 
     let state = PetState.shared
     private var draggingBall = false
+    private var petting = false
+    private var lastPetTime: TimeInterval = 0
     private var lastBallPosition: CGFloat = 0
     private var lastBallTime: TimeInterval = 0
     private var releaseVelocity: CGFloat = 0
@@ -250,6 +267,7 @@ final class PetCanvas: NSView {
         let pupil = NSColor(red: 0.07, green: 0.28, blue: 0.58, alpha: 1)
         let ink = NSColor(red: 0.39, green: 0.27, blue: 0.30, alpha: 1)
         let beingPetted = Date() < state.pettingUntil
+        let eating = Date() < state.eatingUntil
         let bob = sin(t * (beingPetted ? 4.5 : 1.3)) * (beingPetted ? 1.1 : 0.4)
         let sad = state.hunger <= 3 || state.company <= 3
 
@@ -264,16 +282,17 @@ final class PetCanvas: NSView {
         fur.setStroke(); tail.stroke()
 
         // Tiny rounded paws and a chubby, compact kitten silhouette.
-        oval(-25, 0, 19, 11, fur)
-        oval(6, 0, 19, 11, fur)
+        let step = state.walking ? sin(state.walkPhase) * 2.5 : 0
+        oval(-25 + step, 0, 19, 11, fur)
+        oval(6 - step, 0, 19, 11, fur)
         oval(-30, 8 + bob, 60, 48, fur)
 
         // Pointed triangular ears with slightly curled tips (not round monkey ears).
         for side in [-1.0 as CGFloat, 1.0] {
             let ear = NSBezierPath()
             ear.move(to: NSPoint(x: side * 12, y: 46 + bob))
-            ear.line(to: NSPoint(x: side * 22, y: 72 + bob))
-            ear.line(to: NSPoint(x: side * 29, y: 66 + bob))
+            ear.curve(to: NSPoint(x: side * 24, y: 69 + bob), controlPoint1: NSPoint(x: side * 14, y: 61 + bob), controlPoint2: NSPoint(x: side * 20, y: 76 + bob))
+            ear.curve(to: NSPoint(x: side * 32, y: 60 + bob), controlPoint1: NSPoint(x: side * 28, y: 70 + bob), controlPoint2: NSPoint(x: side * 31, y: 65 + bob))
             ear.line(to: NSPoint(x: side * 31, y: 44 + bob))
             ear.close()
             fur.setFill(); ear.fill()
@@ -290,12 +309,12 @@ final class PetCanvas: NSView {
         oval(15, 48 + bob, 10, 7, cream)
 
         // Blue eyes on the fur, a small cream muzzle with the cat's W-shaped mouth.
-        if blink || beingPetted {
+        if blink || beingPetted || state.sleeping {
             oval(-18, 34 + bob, 14, 2.5, pupil)
             oval(4, 34 + bob, 14, 2.5, pupil)
         } else {
-            oval(-18, 28 + bob, 14, 18, blue)
-            oval(4, 28 + bob, 14, 18, blue)
+            oval(-20, 27 + bob, 17, 21, blue)
+            oval(3, 27 + bob, 17, 21, blue)
             oval(-14, 30 + bob, 7, 13, pupil)
             oval(8, 30 + bob, 7, 13, pupil)
             oval(-15, 38 + bob, 5, 6, .white)
@@ -336,6 +355,7 @@ final class PetCanvas: NSView {
             }
         }
         ink.withAlphaComponent(0.65).setStroke(); whiskers.stroke()
+        if eating { oval(-4, 13 + bob, 8, 4 + abs(sin(t * 9)) * 4, ink) }
         oval(-26, 23 + bob, 7, 4, earPink.withAlphaComponent(0.65))
         oval(19, 23 + bob, 7, 4, earPink.withAlphaComponent(0.65))
     }
@@ -412,7 +432,13 @@ final class PetCanvas: NSView {
             for dx in [-4.0, 0.0, 4.0] { oval(food * w + CGFloat(dx), groundY, 3.5, 3.5, .orange) }
         }
         // Matte pink ball, without highlights or shine.
-        oval(state.ball * w - 6, groundY - 1, 12, 12, .systemPink)
+        let bx = state.ball * w
+        oval(bx - 6, groundY - 1, 12, 12, NSColor(red: 0.91, green: 0.52, blue: 0.69, alpha: 1))
+        let seam = NSBezierPath()
+        seam.move(to: NSPoint(x: bx - cos(state.ballSpin) * 4, y: groundY + 5 - sin(state.ballSpin) * 4))
+        seam.line(to: NSPoint(x: bx + cos(state.ballSpin) * 4, y: groundY + 5 + sin(state.ballSpin) * 4))
+        seam.lineWidth = 0.8
+        NSColor(red: 0.74, green: 0.33, blue: 0.51, alpha: 0.7).setStroke(); seam.stroke()
 
         // Cat
         let cx = state.x * w
@@ -420,20 +446,20 @@ final class PetCanvas: NSView {
         let shadowW = 18 * (1 - 0.35 * state.jump)
         oval(cx - shadowW / 2, groundY - 1.5, shadowW, 3, NSColor(white: 0, alpha: 0.2))
 
-        // The cat is ~30 units tall in local space; scale it so it (and a hop) fit the 30pt bar.
+        // Scale the grounded cat to the 30pt bar.
         let base: CGFloat = 0.37
         let sy = base * (1 + 0.10 * state.jump - 0.12 * state.landing)
         let sx = base * (1 - 0.06 * state.jump + 0.10 * state.landing)
         NSGraphicsContext.saveGraphicsState()
         let xf = NSAffineTransform()
         xf.translateX(by: cx, yBy: groundY + 0.6 + hopPx)
-        xf.scaleX(by: sx, yBy: sy)
+        xf.scaleX(by: sx * state.direction, yBy: sy)
         xf.concat()
         if state.lounging { drawLoungingKitty(t: t) }
         else { drawCat(t: t, blink: Int(t * 3) % 37 == 0) }
         NSGraphicsContext.restoreGraphicsState()
 
-        // Hearts and zZ are drawn unscaled so they stay crisp.
+        // Petting feedback is a small non-emoji plus.
         for heart in state.hearts {
             ("+" as NSString).draw(
                 at: NSPoint(x: cx + heart.x - 4, y: groundY + 14 + heart.age * 8),
@@ -443,7 +469,7 @@ final class PetCanvas: NSView {
 
         let line = "HUNGER \(Int(state.hunger.rounded()))/10  COMPANY \(Int(state.company.rounded()))/10"
         (line as NSString).draw(
-            at: NSPoint(x: w * 0.24, y: h - 10),
+            at: NSPoint(x: 8, y: h - 10),
             withAttributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 8, weight: .medium),
                              .foregroundColor: textColor])
     }
@@ -467,6 +493,7 @@ final class PetCanvas: NSView {
         consider(.cat, center: state.x, radius: 40)
 
         draggingBall = false
+        petting = false
         switch best?.hit {
         case .poop(let i)?: state.clean(i)
         case .ball?:
@@ -475,17 +502,21 @@ final class PetCanvas: NSView {
             lastBallTime = ProcessInfo.processInfo.systemUptime
             releaseVelocity = 0
             state.startBallDrag(at: f)
-        case .cat?: state.pet()
+        case .cat?:
+            state.pet(); petting = true; lastPetTime = ProcessInfo.processInfo.systemUptime
         case nil: state.addSnack(f)
         }
         needsDisplay = true
     }
 
     private func handleMove(_ fraction: CGFloat) {
-        guard draggingBall else { return }
         let now = ProcessInfo.processInfo.systemUptime
+        if petting, abs(fraction - state.x) * bounds.width < 55, now - lastPetTime > 0.65 {
+            state.pet(); lastPetTime = now
+        }
+        guard draggingBall else { return }
         let elapsed = max(0.016, now - lastBallTime)
-        releaseVelocity = max(-0.20, min(0.20,
+        releaseVelocity = max(-0.27, min(0.27,
             (fraction - lastBallPosition) / CGFloat(elapsed)))
         lastBallPosition = fraction
         lastBallTime = now
@@ -499,20 +530,21 @@ final class PetCanvas: NSView {
             state.finishBallDrag(velocity: elapsed < 0.15 ? releaseVelocity : 0)
         }
         draggingBall = false
+        petting = false
     }
     private func endTouch() { endDrag(); touchIdentity = nil }
 
     // Touch Bar touches. AppKit may *also* synthesize mouse events for the same tap, so
     // mouse handlers below ignore events that closely follow a touch (no double counting).
     override func touchesBegan(with event: NSEvent) {
-        guard let touch = event.touches(matching: .began, in: self).first else { return }
+        guard touchIdentity == nil, let touch = event.touches(matching: .began, in: self).first else { return }
         lastTouchTime = ProcessInfo.processInfo.systemUptime
         touchIdentity = touch.identity
         handleDown(touch.location(in: self).x / max(1, bounds.width))
     }
     override func touchesMoved(with event: NSEvent) {
         lastTouchTime = ProcessInfo.processInfo.systemUptime
-        guard draggingBall, let id = touchIdentity else { return }
+        guard let id = touchIdentity else { return }
         for touch in event.touches(matching: .moved, in: self) where touch.identity.isEqual(id) {
             handleMove(touch.location(in: self).x / max(1, bounds.width))
             break
@@ -529,6 +561,7 @@ final class PetCanvas: NSView {
         guard let id = touchIdentity else { return }
         if event.touches(matching: .cancelled, in: self).contains(where: { $0.identity.isEqual(id) }) {
             draggingBall = false
+            petting = false
             state.finishBallDrag(velocity: 0)
             touchIdentity = nil
         }
@@ -576,6 +609,7 @@ final class PetApp: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
     /// nil = not yet known; true = NSTouchBar.isVisible works for system-modal bars.
     private var visibilityReliable: Bool?
     private var restoreGeneration = 0
+    private var observingSystemEvents = false
     private var presentationGeneration = 0
 
     /// Pinned: no close button, and the bar is restored automatically if the system drops it.
@@ -625,8 +659,8 @@ final class PetApp: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         RunLoop.main.add(w, forMode: .common)
         watchdog = w
 
-        // On-screen preview is the default, without taking over the hardware bar.
-        if !touchBarRequested { showPreview() }
+        // A floating preview is strictly opt-in.
+        if ProcessInfo.processInfo.arguments.contains("--preview") { showPreview() }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -681,6 +715,8 @@ final class PetApp: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
     }
 
     private func observeSystemEvents() {
+        guard !observingSystemEvents else { return }
+        observingSystemEvents = true
         let ws = NSWorkspace.shared.notificationCenter
         // After sleep / lock the system drops the modal bar; the hardware needs a moment to wake.
         let wakeNames: [Notification.Name] = [
@@ -738,8 +774,9 @@ final class PetApp: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         statusItem?.button?.title = ok ? "PET" : "PET!"
         if !ok {
             NSLog("TouchBarPET: no system-modal Touch Bar API available on this macOS version")
+            restoreNormalTouchBar()
             statusItem?.button?.title = "PET!"
-            showPreview()
+            return
         }
         presentationGeneration += 1
         let generation = presentationGeneration
@@ -753,7 +790,7 @@ final class PetApp: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
                 if self.visibilityReliable == nil { self.visibilityReliable = false }
                 NSLog("TouchBarPET: hardware visibility could not be confirmed")
                 self.statusItem?.button?.title = "PET!"
-                self.showPreview()
+                // No unsolicited floating window; the menu offers a manual preview.
             }
         }
     }
@@ -764,7 +801,7 @@ final class PetApp: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
 
     @objc func showTouchBar() {
         restoreGeneration += 1
-        if bar == nil { buildBar(); observeSystemEvents() }
+        if bar == nil { visibilityReliable = nil; buildBar(); observeSystemEvents() }
         wantVisible = true
         if keepAwake { setKeepAwake(true, save: false) }
         present()

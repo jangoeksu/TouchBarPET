@@ -4,15 +4,14 @@ A cartoon Blob Kitty pet for macOS, with an optional **hardware Touch Bar** mode
 **The normal macOS Touch Bar is preserved by default.** The app no longer
 claims the physical Touch Bar just because it is launched.
 
-## Default: normal Touch Bar, floating Kitty preview
+## Default: normal Touch Bar, no floating window
 
 ```bash
 ./build.sh
 open dist/TouchBarPET.app
 ```
 
-This opens the interactive on-screen Kitty window and leaves the hardware Touch Bar
-and Control Strip alone. The older `--preview` argument is no longer necessary.
+This starts a background menu-bar app and leaves the hardware Touch Bar and Control Strip alone. Choose **PET → Show preview** or run `open dist/TouchBarPET.app --args --preview` for the optional native preview.
 
 To deliberately show Kitty on the physical Touch Bar, choose **PET → Show on Touch Bar
 (opt in)** from the macOS menu bar, or start:
@@ -41,32 +40,36 @@ open "$HOME/Applications/TouchBarPET.app"
 the pet at startup. It also removes older TouchBarPET launch-agent settings,
 which may have been configured to take over the bar.
 
-To intentionally open the **preview only** at login:
+To intentionally start the background menu-bar app at login:
 
 ```bash
 ./install.sh --login
 ```
 
-There is no hardware-mode autostart option. If you want to stop older versions
+Hardware mode is explicit; enable Pin in the PET menu to restore the bar on wake. There is no hardware-mode autostart option. If you want to stop older versions
 and restore the original Touch Bar immediately:
 
 ```bash
 launchctl bootout "gui/$(id -u)" "$HOME/Library/LaunchAgents/com.jangoeksu.touchbarpet.plist" 2>/dev/null || true
 rm -f "$HOME/Library/LaunchAgents/com.jangoeksu.touchbarpet.plist"
-pkill -x TouchBarPET 2>/dev/null || true
+osascript -e 'tell application "TouchBarPET" to quit' 2>/dev/null || true
 ```
 
 If macOS does not restore its Touch Bar controls after quitting, restart the Mac
 and check the Touch Bar preferences in System Settings → Keyboard. To remove
 TouchBarPET completely, run `./uninstall.sh`.
 
+## Interactive browser preview
+
+Open [preview/blob-kitty.html](preview/blob-kitty.html) locally in your browser. The simulation uses the real Touch Bar aspect ratio and supports petting, food, rolling the ball, belly-up rest and cleanup.
+
 ## Kitty features
 
-- Round brown-and-cream cartoon cat with pointed ears, whiskers, blue eyes,
+- Round brown-and-cream cartoon cat with softly folded pointed ears, whiskers, blue eyes,
   tiny paws, pink nose and curved tail
 - Slow walking, chasing the rolling matte pink ball, feeding, petting and
   occasional belly-up rest
-- Hunger and company state with happy/sad expressions
+- Hunger and company state (0–10), saved locally, with slow real-time decay and happy/sad expressions
 - Blue sky with small faint clouds and a very thin ground strip, no rain,
   house or sleeping ZZZ
 - The same Swift view and state for physical Touch Bar and floating preview;

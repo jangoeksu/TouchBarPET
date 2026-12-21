@@ -2,7 +2,7 @@ name: macOS build
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/touchbar-lifecycle-safety]
   pull_request:
   workflow_dispatch:
 
@@ -12,9 +12,13 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Test pet needs persistence
-        run: |\n          mkdir -p /tmp/touchbarpet-tests\n          cp Tests/PetNeedsTests.swift /tmp/touchbarpet-tests/main.swift\n          swiftc Sources/PetNeeds.swift /tmp/touchbarpet-tests/main.swift -o /tmp/touchbarpet-tests/run-tests\n          /tmp/touchbarpet-tests/run-tests
+        run: |
+          mkdir -p /tmp/touchbarpet-tests
+          cp Tests/PetNeedsTests.swift /tmp/touchbarpet-tests/main.swift
+          swiftc -swift-version 5 Sources/PetNeeds.swift /tmp/touchbarpet-tests/main.swift -o /tmp/touchbarpet-tests/run-tests
+          /tmp/touchbarpet-tests/run-tests
       - name: Check shell scripts
-        run: bash -n build.sh install.sh uninstall.sh
+        run: for script in build.sh install.sh uninstall.sh; do bash -n "$script" || exit 1; done
       - name: Build TouchBarPET
         run: bash ./build.sh
       - name: Package TouchBarPET.app
@@ -24,4 +28,4 @@ jobs:
         with:
           name: TouchBarPET-macOS
           path: TouchBarPET-macOS.zip
-          retention-days: 14
+          retention-days: 90

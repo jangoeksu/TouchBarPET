@@ -259,147 +259,138 @@ final class PetCanvas: NSView {
     }
 
     /// Kawaii kitten: unmistakable pointed ears, whiskers, muzzle and curved cat tail.
-    private func drawCat(t: CGFloat, blink: Bool) {
-        let fur = NSColor(red: 0.80, green: 0.65, blue: 0.52, alpha: 1)
-        let cream = NSColor(red: 1.0, green: 0.97, blue: 0.91, alpha: 1)
-        let earPink = NSColor(red: 1.0, green: 0.67, blue: 0.72, alpha: 1)
-        let blue = NSColor(red: 0.17, green: 0.58, blue: 0.98, alpha: 1)
-        let pupil = NSColor(red: 0.07, green: 0.28, blue: 0.58, alpha: 1)
-        let ink = NSColor(red: 0.39, green: 0.27, blue: 0.30, alpha: 1)
-        let beingPetted = Date() < state.pettingUntil
+    // One squishy shape: no separate head, realistic anatomy, fur texture, or whiskers.
+    private func drawBlobKitty(t: CGFloat, blink: Bool, lounging: Bool) {
+        let fur = NSColor(red: 0.79, green: 0.58, blue: 0.45, alpha: 1)
+        let cream = NSColor(red: 1, green: 0.97, blue: 0.92, alpha: 1)
+        let pink = NSColor(red: 1, green: 0.60, blue: 0.68, alpha: 1)
+        let blue = NSColor(red: 0.27, green: 0.69, blue: 1, alpha: 1)
+        let deep = NSColor(red: 0.12, green: 0.24, blue: 0.46, alpha: 1)
+        let ink = NSColor(red: 0.37, green: 0.25, blue: 0.25, alpha: 1)
+        let petting = Date() < state.pettingUntil
         let eating = Date() < state.eatingUntil
-        let bob = sin(t * (beingPetted ? 4.5 : 1.3)) * (beingPetted ? 1.1 : 0.4)
         let sad = state.hunger <= 3 || state.company <= 3
+        let squish: CGFloat = lounging ? 0.68 : (petting ? 0.87 : 0.98 + sin(t * 1.5) * 0.025)
+        let spread: CGFloat = lounging ? 1.15 : (petting ? 1.06 : 1)
+        let step = state.walking && !lounging ? sin(state.walkPhase) * 2.2 : 0
 
-        // Tail curls upward like a question mark, behind the body.
+        NSGraphicsContext.saveGraphicsState()
+        let shape = NSAffineTransform()
+        shape.scaleX(by: spread, yBy: squish)
+        shape.concat()
+
+        // Tiny, wagging curled tail behind the marshmallow-shaped body.
         let tail = NSBezierPath()
-        tail.lineWidth = 8
+        tail.lineWidth = 9
         tail.lineCapStyle = .round
-        tail.move(to: NSPoint(x: 25, y: 14))
-        tail.curve(to: NSPoint(x: 38, y: 37 + sin(t * 0.8) * 2),
-                   controlPoint1: NSPoint(x: 45, y: 8),
-                   controlPoint2: NSPoint(x: 48, y: 30))
+        tail.move(to: NSPoint(x: 28, y: 12))
+        tail.curve(to: NSPoint(x: 43, y: 27 + sin(t * 2.2) * 3),
+                   controlPoint1: NSPoint(x: 50, y: 8),
+                   controlPoint2: NSPoint(x: 51, y: 26))
         fur.setStroke(); tail.stroke()
 
-        // Tiny rounded paws and a chubby, compact kitten silhouette.
-        let step = state.walking ? sin(state.walkPhase) * 2.5 : 0
-        oval(-25 + step, 0, 19, 11, fur)
-        oval(6 - step, 0, 19, 11, fur)
-        oval(-30, 8 + bob, 60, 48, fur)
-
-        // Pointed triangular ears with slightly curled tips (not round monkey ears).
+        // Short folded ears with soft rounded tips, deliberately not realistic triangles.
         for side in [-1.0 as CGFloat, 1.0] {
             let ear = NSBezierPath()
-            ear.move(to: NSPoint(x: side * 12, y: 46 + bob))
-            ear.curve(to: NSPoint(x: side * 24, y: 69 + bob), controlPoint1: NSPoint(x: side * 14, y: 61 + bob), controlPoint2: NSPoint(x: side * 20, y: 76 + bob))
-            ear.curve(to: NSPoint(x: side * 32, y: 60 + bob), controlPoint1: NSPoint(x: side * 28, y: 70 + bob), controlPoint2: NSPoint(x: side * 31, y: 65 + bob))
-            ear.line(to: NSPoint(x: side * 31, y: 44 + bob))
-            ear.close()
-            fur.setFill(); ear.fill()
-            let inner = NSBezierPath()
-            inner.move(to: NSPoint(x: side * 18, y: 49 + bob))
-            inner.line(to: NSPoint(x: side * 23, y: 64 + bob))
-            inner.line(to: NSPoint(x: side * 27, y: 49 + bob))
-            inner.close()
-            earPink.setFill(); inner.fill()
+            ear.move(to: NSPoint(x: side * 13, y: 47))
+            ear.curve(to: NSPoint(x: side * 31, y: 66),
+                      controlPoint1: NSPoint(x: side * 13, y: 60),
+                      controlPoint2: NSPoint(x: side * 29, y: 72))
+            ear.curve(to: NSPoint(x: side * 35, y: 46),
+                      controlPoint1: NSPoint(x: side * 40, y: 61),
+                      controlPoint2: NSPoint(x: side * 35, y: 53))
+            ear.close(); fur.setFill(); ear.fill()
+            let fold = NSBezierPath()
+            fold.move(to: NSPoint(x: side * 21, y: 54))
+            fold.curve(to: NSPoint(x: side * 32, y: 58),
+                       controlPoint1: NSPoint(x: side * 25, y: 65),
+                       controlPoint2: NSPoint(x: side * 32, y: 64))
+            fold.curve(to: NSPoint(x: side * 27, y: 50),
+                       controlPoint1: NSPoint(x: side * 35, y: 54),
+                       controlPoint2: NSPoint(x: side * 29, y: 52))
+            fold.close(); pink.setFill(); fold.fill()
         }
 
-        // Only two little white markings, not a pale monkey-like face mask.
-        oval(-16, 9 + bob, 25, 13, cream)
-        oval(15, 48 + bob, 10, 7, cream)
-
-        // Blue eyes on the fur, a small cream muzzle with the cat's W-shaped mouth.
-        if blink || beingPetted || state.sleeping {
-            oval(-18, 34 + bob, 14, 2.5, pupil)
-            oval(4, 34 + bob, 14, 2.5, pupil)
-        } else {
-            oval(-20, 27 + bob, 17, 21, blue)
-            oval(3, 27 + bob, 17, 21, blue)
-            oval(-14, 30 + bob, 7, 13, pupil)
-            oval(8, 30 + bob, 7, 13, pupil)
-            oval(-15, 38 + bob, 5, 6, .white)
-            oval(7, 38 + bob, 5, 6, .white)
+        // Tiny grounded paws slide alternately; the entire blob never jumps.
+        if !lounging {
+            oval(-25 + step, 0, 15, 9, cream)
+            oval(10 - step, 0, 15, 9, cream)
         }
-        oval(-15, 20 + bob, 15, 9, cream)
-        oval(0, 20 + bob, 15, 9, cream)
 
-        // Small inverted pink triangle clearly reads as a cat nose.
-        let nose = NSBezierPath()
-        nose.move(to: NSPoint(x: -5, y: 26 + bob))
-        nose.line(to: NSPoint(x: 5, y: 26 + bob))
-        nose.line(to: NSPoint(x: 0, y: 21 + bob))
-        nose.close(); earPink.setFill(); nose.fill()
+        // Low, wide, uninterrupted mochi silhouette.
+        let body = NSBezierPath()
+        body.move(to: NSPoint(x: -26, y: 4))
+        body.curve(to: NSPoint(x: -36, y: 30),
+                   controlPoint1: NSPoint(x: -37, y: 6), controlPoint2: NSPoint(x: -40, y: 17))
+        body.curve(to: NSPoint(x: 0, y: 59),
+                   controlPoint1: NSPoint(x: -34, y: 49), controlPoint2: NSPoint(x: -19, y: 59))
+        body.curve(to: NSPoint(x: 36, y: 30),
+                   controlPoint1: NSPoint(x: 19, y: 59), controlPoint2: NSPoint(x: 34, y: 49))
+        body.curve(to: NSPoint(x: 26, y: 4),
+                   controlPoint1: NSPoint(x: 40, y: 17), controlPoint2: NSPoint(x: 37, y: 6))
+        body.curve(to: NSPoint(x: -26, y: 4),
+                   controlPoint1: NSPoint(x: 12, y: 1), controlPoint2: NSPoint(x: -12, y: 1))
+        body.close(); fur.setFill(); body.fill()
 
-        let mouth = NSBezierPath()
-        mouth.lineWidth = 1.5
-        mouth.lineCapStyle = .round
-        mouth.move(to: NSPoint(x: 0, y: 21 + bob))
-        mouth.line(to: NSPoint(x: 0, y: 17 + bob))
-        mouth.move(to: NSPoint(x: -6, y: sad ? 15 : 17 + bob))
-        mouth.curve(to: NSPoint(x: 0, y: sad ? 17 : 15 + bob),
-                    controlPoint1: NSPoint(x: -5, y: sad ? 18 : 13 + bob),
-                    controlPoint2: NSPoint(x: -2, y: sad ? 18 : 13 + bob))
-        mouth.curve(to: NSPoint(x: 6, y: sad ? 15 : 17 + bob),
-                    controlPoint1: NSPoint(x: 2, y: sad ? 18 : 13 + bob),
-                    controlPoint2: NSPoint(x: 5, y: sad ? 18 : 13 + bob))
-        ink.setStroke(); mouth.stroke()
-
-        // Three short whiskers on each side.
-        let whiskers = NSBezierPath()
-        whiskers.lineWidth = 1
-        whiskers.lineCapStyle = .round
-        for side in [-1.0 as CGFloat, 1.0] {
-            for offset in [-5.0 as CGFloat, 0.0, 5.0] {
-                whiskers.move(to: NSPoint(x: side * 15, y: 21 + bob + offset * 0.35))
-                whiskers.line(to: NSPoint(x: side * 28, y: 21 + bob + offset))
+        // Cream-colored patches, not a separate face or muzzle.
+        oval(-25, 5, 23, 12, cream)
+        oval(12, 45, 16, 10, cream)
+        if lounging {
+            oval(-24, 4, 48, 24, cream)
+            for side in [-1.0 as CGFloat, 1.0] {
+                let wiggle = sin(t * 3 + side) * 2
+                oval(side * 20 - 7, 7 + wiggle, 14, 11, fur)
+                oval(side * 20 - 4, 9 + wiggle, 8, 6, pink)
             }
         }
-        ink.withAlphaComponent(0.65).setStroke(); whiskers.stroke()
-        if eating { oval(-4, 13 + bob, 8, 4 + abs(sin(t * 9)) * 4, ink) }
-        oval(-26, 23 + bob, 7, 4, earPink.withAlphaComponent(0.65))
-        oval(19, 23 + bob, 7, 4, earPink.withAlphaComponent(0.65))
+
+        // Giant glossy blue button eyes; tiny blush and a minimal mouth.
+        for side in [-1.0 as CGFloat, 1.0] {
+            let cx = side * 14
+            let cy: CGFloat = lounging ? 38 : 32
+            if blink || petting || state.sleeping {
+                let closed = NSBezierPath()
+                closed.lineWidth = 3
+                closed.lineCapStyle = .round
+                closed.move(to: NSPoint(x: cx - 8, y: cy))
+                closed.curve(to: NSPoint(x: cx + 8, y: cy),
+                             controlPoint1: NSPoint(x: cx - 4, y: cy + 6),
+                             controlPoint2: NSPoint(x: cx + 4, y: cy + 6))
+                deep.setStroke(); closed.stroke()
+            } else {
+                oval(cx - 11.5, cy - 12, 23, 25, deep)
+                oval(cx - 10, cy - 10.5, 20, 22, blue)
+                oval(cx - 7, cy - 7, 14, 18, deep)
+                oval(cx - 6, cy + 3, 7, 7, .white)
+                oval(cx + 3, cy - 5, 3.5, 3.5, .white)
+            }
+            oval(cx * 1.65 - 4.5, cy - 14, 9, 4.5, pink.withAlphaComponent(0.9))
+        }
+        let mouthY: CGFloat = lounging ? 22 : 14
+        oval(-3.5, mouthY + 4, 7, 5, pink)
+        if eating {
+            oval(-4, mouthY - 2, 8, 4 + abs(sin(t * 9)) * 4, ink)
+        } else {
+            let mouth = NSBezierPath()
+            mouth.lineWidth = 1.7; mouth.lineCapStyle = .round
+            mouth.move(to: NSPoint(x: -6, y: mouthY))
+            mouth.curve(to: NSPoint(x: 0, y: mouthY + 1),
+                        controlPoint1: NSPoint(x: -4, y: mouthY + (sad ? 4 : -4)),
+                        controlPoint2: NSPoint(x: -2, y: mouthY + (sad ? 4 : -4)))
+            mouth.curve(to: NSPoint(x: 6, y: mouthY),
+                        controlPoint1: NSPoint(x: 2, y: mouthY + (sad ? 4 : -4)),
+                        controlPoint2: NSPoint(x: 4, y: mouthY + (sad ? 4 : -4)))
+            ink.setStroke(); mouth.stroke()
+        }
+        NSGraphicsContext.restoreGraphicsState()
+    }
+
+    private func drawCat(t: CGFloat, blink: Bool) {
+        drawBlobKitty(t: t, blink: blink, lounging: false)
     }
 
     private func drawLoungingKitty(t: CGFloat) {
-        let fur = NSColor(red: 0.80, green: 0.65, blue: 0.52, alpha: 1)
-        let cream = NSColor(red: 1, green: 0.97, blue: 0.91, alpha: 1)
-        let pink = NSColor(red: 1, green: 0.67, blue: 0.72, alpha: 1)
-        let blue = NSColor(red: 0.17, green: 0.58, blue: 0.98, alpha: 1)
-        let wiggle = sin(t * 2) * 1.1
-        // Belly-up pose still has visible triangular ears and kitten whiskers.
-        let tail = NSBezierPath()
-        tail.lineWidth = 7
-        tail.lineCapStyle = .round
-        tail.move(to: NSPoint(x: 24, y: 11))
-        tail.curve(to: NSPoint(x: 35, y: 31),
-                   controlPoint1: NSPoint(x: 45, y: 5),
-                   controlPoint2: NSPoint(x: 43, y: 24))
-        fur.setStroke(); tail.stroke()
-        oval(-31, 5, 62, 42, fur)
-        oval(-22, 9, 44, 29, cream)
-        for side in [-1.0 as CGFloat, 1.0] {
-            let ear = NSBezierPath()
-            ear.move(to: NSPoint(x: side * 12, y: 36))
-            ear.line(to: NSPoint(x: side * 22, y: 51))
-            ear.line(to: NSPoint(x: side * 28, y: 35))
-            ear.close(); fur.setFill(); ear.fill()
-            oval(side * 21 - 3, 37, 6, 7, pink)
-        }
-        oval(-25, 31 + wiggle, 14, 13, fur)
-        oval(11, 31 - wiggle, 14, 13, fur)
-        oval(-22, 36 + wiggle, 7, 4, pink)
-        oval(15, 36 - wiggle, 7, 4, pink)
-        oval(-18, 19, 9, 9, blue)
-        oval(9, 19, 9, 9, blue)
-        oval(-16, 23, 3, 4, .white)
-        oval(11, 23, 3, 4, .white)
-        let nose = NSBezierPath()
-        nose.move(to: NSPoint(x: -4, y: 15))
-        nose.line(to: NSPoint(x: 4, y: 15))
-        nose.line(to: NSPoint(x: 0, y: 11))
-        nose.close(); pink.setFill(); nose.fill()
-        oval(-23, 12, 7, 3, pink)
-        oval(16, 12, 7, 3, pink)
+        drawBlobKitty(t: t, blink: false, lounging: true)
     }
 
     override func draw(_ dirtyRect: NSRect) {

@@ -40,14 +40,14 @@ jobs:
       - uses: actions/download-artifact@v6
         with:
           name: TouchBarPET-macOS
-      - name: Publish TouchBarPET 1.2 once
+      - name: Publish TouchBarPET 1.3 once
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RELEASE_SHA: ${{ github.sha }}
         run: |
-          if gh release view v1.2.0 >/dev/null 2>&1; then
-            echo "v1.2.0 already exists; leaving it unchanged."
+          if gh release view v1.3.0 >/dev/null 2>&1; then
+            echo "v1.3.0 already exists; leaving it unchanged."
           else
-            gh release create v1.2.0 TouchBarPET-macOS.zip --target "$RELEASE_SHA" --title "TouchBarPET 1.2" --notes "Grounded Blob Kitty, swipe petting, rolling ball, saved needs and opt-in hardware mode. Ad-hoc signed macOS app; private Touch Bar APIs remain experimental."
+            gh release create v1.3.0 TouchBarPET-macOS.zip --target "$RELEASE_SHA" --title "TouchBarPET 1.3" --notes "A redesigned mochi-like Blob Kitty: one squishy body, bigger button eyes, soft folded ears, tiny paws and a short wagging tail. Existing interactions are unchanged. Ad-hoc signed macOS app; private Touch Bar APIs remain experimental."
           fi

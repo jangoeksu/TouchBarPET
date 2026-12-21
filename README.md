@@ -65,7 +65,9 @@ Open [preview/blob-kitty.html](preview/blob-kitty.html) locally in your browser.
 
 ## Kitty features
 
-- Round brown-and-cream cartoon cat with softly folded pointed ears, whiskers, blue eyes,
+Version 1.3 redraws Kitty as a single low, squishy blob with no realistic anatomy or whiskers. Petting gently compresses the body without lifting it off the ground.
+
+- Soft brown-and-cream mochi blob with huge blue button eyes, folded ears, tiny paws, pink nose and a short curled tail
   tiny paws, pink nose and curved tail
 - Slow walking, chasing the rolling matte pink ball, feeding, petting and
   occasional belly-up rest
